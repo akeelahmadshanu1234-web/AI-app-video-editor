@@ -38,6 +38,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,7 +60,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.studio.cloud.CreatorSocialConstants
 import com.example.ui.theme.StudioBorder
@@ -75,11 +75,12 @@ import com.example.ui.theme.StudioVoid
 
 @Composable
 fun AuthScreen(
-    onAuthSuccess: () -> Unit
+    onAuthSuccess: () -> Unit,
+    onContinueOffline: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(context) { createCredentialManagerSafely(context) }
 
     var isCheckingSilent by remember { mutableStateOf(true) }
     var isSigningIn by remember { mutableStateOf(false) }
@@ -280,6 +281,23 @@ fun AuthScreen(
                             Text(
                                 text = stringResource(R.string.sign_in_with_google),
                                 style = MaterialTheme.typography.titleSmall
+                            )
+                        }
+                    }
+
+                    if (onContinueOffline != null) {
+                        OutlinedButton(
+                            onClick = onContinueOffline,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("continue_offline_button")
+                        ) {
+                            Text(
+                                text = "Open Editor (Offline Mode)",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = StudioTextPrimary
                             )
                         }
                     }

@@ -74,6 +74,7 @@ import com.example.studio.ai.GeminiStudioViewModel
 import com.example.studio.auth.extractInstagramHandle
 import com.example.studio.auth.extractYouTubeHandle
 import com.example.studio.auth.openExternalUrl
+import com.example.studio.cloud.CloudActionFeedback
 import com.example.studio.cloud.CloudProjectsViewModel
 import com.example.studio.cloud.CloudUiState
 import com.example.studio.cloud.CreatorSocialConstants
@@ -107,8 +108,9 @@ fun StudioScreen(
     currentUserId: String,
     displayName: String,
     email: String?,
-    cloudViewModel: CloudProjectsViewModel,
+    cloudViewModel: CloudProjectsViewModel?,
     onSignOut: () -> Unit,
+    onRequestSignIn: (() -> Unit)? = null,
     imageViewModel: EditorViewModel = viewModel(key = currentUserId),
     videoViewModel: VideoEditorViewModel = viewModel(key = currentUserId),
     geminiViewModel: GeminiStudioViewModel = viewModel(key = currentUserId)
@@ -116,9 +118,12 @@ fun StudioScreen(
     val imageState by imageViewModel.uiState.collectAsStateWithLifecycle()
     val videoState by videoViewModel.uiState.collectAsStateWithLifecycle()
     val geminiState by geminiViewModel.uiState.collectAsStateWithLifecycle()
-    val profileState by cloudViewModel.profileState.collectAsStateWithLifecycle()
-    val projectsState by cloudViewModel.projectsState.collectAsStateWithLifecycle()
-    val cloudFeedback by cloudViewModel.feedback.collectAsStateWithLifecycle()
+    val profileState = cloudViewModel?.profileState?.collectAsStateWithLifecycle()?.value
+        ?: CloudUiState.Success(null)
+    val projectsState = cloudViewModel?.projectsState?.collectAsStateWithLifecycle()?.value
+        ?: CloudUiState.Success(emptyList())
+    val cloudFeedback = cloudViewModel?.feedback?.collectAsStateWithLifecycle()?.value
+        ?: CloudActionFeedback()
 
     var activeMode by remember { mutableStateOf(StudioWorkspaceMode.IMAGE_STUDIO) }
     val context = LocalContext.current
@@ -129,9 +134,11 @@ fun StudioScreen(
     var showAccountDialog by remember { mutableStateOf(false) }
     var editingTextLayerId by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(currentUserId) {
-        Firebase.auth.currentUser?.let { user ->
-            cloudViewModel.syncProfileOnSignIn(user)
+    LaunchedEffect(currentUserId, cloudViewModel) {
+        if (cloudViewModel != null) {
+            runCatching { Firebase.auth.currentUser }.getOrNull()?.let { user ->
+                cloudViewModel.syncProfileOnSignIn(user)
+            }
         }
     }
 
@@ -139,7 +146,7 @@ fun StudioScreen(
         val msg = cloudFeedback.message
         if (msg != null) {
             snackbarHostState.showSnackbar(msg)
-            cloudViewModel.clearFeedback()
+            cloudViewModel?.clearFeedback()
         }
     }
 
@@ -353,6 +360,7 @@ fun StudioScreen(
         CreatorAccountDialog(
             displayName = displayName,
             email = email,
+            isCloudConnected = cloudViewModel != null,
             profileState = profileState,
             projectsState = projectsState,
             feedback = cloudFeedback,
@@ -362,8 +370,16 @@ fun StudioScreen(
                 showAccountDialog = false
                 onSignOut()
             },
+            onSignInClick = if (cloudViewModel == null && onRequestSignIn != null) {
+                {
+                    showAccountDialog = false
+                    onRequestSignIn()
+                }
+            } else {
+                null
+            },
             onSaveDesignToCloud = { title ->
-                cloudViewModel.saveDesign(title, imageState.document)
+                cloudViewModel?.saveDesign(title, imageState.document)
             },
             onLoadProject = { project ->
                 val restored = StudioDocumentCodec.decodeProjectToDocument(project)
@@ -371,8 +387,8 @@ fun StudioScreen(
                 activeMode = StudioWorkspaceMode.IMAGE_STUDIO
                 showAccountDialog = false
             },
-            onDeleteProject = cloudViewModel::deleteProject,
-            onUpdateSocialLinks = cloudViewModel::updateSocialLinks
+            onDeleteProject = { id -> cloudViewModel?.deleteProject(id) },
+            onUpdateSocialLinks = { ig, yt -> cloudViewModel?.updateSocialLinks(ig, yt) }
         )
     }
 }

@@ -1,10 +1,10 @@
 package com.example.studio.cloud
 
 import android.content.Context
-import com.example.R
 import com.example.studio.model.EditorDocument
 import com.example.studio.model.TextLayer
 import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
@@ -24,17 +24,31 @@ import java.util.UUID
 
 class StudioCloudRepository(private val db: FirebaseFirestore) {
 
-    constructor(context: Context) : this(
-        FirebaseFirestore.getInstance(
-            context.applicationContext.getString(R.string.firestore_database_id)
-        )
-    )
+    constructor(context: Context) : this(createFirestoreInstance(context))
 
-    private val auth = Firebase.auth
+    private val auth: FirebaseAuth?
+        get() = runCatching { Firebase.auth }.getOrNull()
 
     private fun requireUserId(): String {
-        return auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+        return auth?.currentUser?.uid?.takeIf { it.isNotBlank() }
             ?: throw IllegalStateException("User must be signed in with Google before accessing Firestore.")
+    }
+
+    companion object {
+        private fun createFirestoreInstance(context: Context): FirebaseFirestore {
+            val appContext = context.applicationContext ?: context
+            val resId = appContext.resources.getIdentifier(
+                "firestore_database_id",
+                "string",
+                appContext.packageName
+            )
+            val dbId = if (resId != 0) appContext.getString(resId).trim() else ""
+            return if (dbId.isNotEmpty()) {
+                FirebaseFirestore.getInstance(dbId)
+            } else {
+                FirebaseFirestore.getInstance()
+            }
+        }
     }
 
     suspend fun ensureCreatorProfileSynced(user: FirebaseUser): Result<Unit> {
@@ -97,7 +111,7 @@ class StudioCloudRepository(private val db: FirebaseFirestore) {
                         .firstOrNull()
                     if (firestoreError == null && error is CancellationException) throw error
                     val exceptionToLog = firestoreError ?: (error as? Exception)
-                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                    if (exceptionToLog != null && auth?.currentUser?.uid == uid) {
                         handleFirestoreError(exceptionToLog, OperationType.GET, path)
                     }
                     throw error
@@ -125,7 +139,7 @@ class StudioCloudRepository(private val db: FirebaseFirestore) {
                         .firstOrNull()
                     if (firestoreError == null && error is CancellationException) throw error
                     val exceptionToLog = firestoreError ?: (error as? Exception)
-                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                    if (exceptionToLog != null && auth?.currentUser?.uid == uid) {
                         handleFirestoreError(exceptionToLog, OperationType.LIST, path)
                     }
                     throw error
@@ -134,7 +148,7 @@ class StudioCloudRepository(private val db: FirebaseFirestore) {
     }
 
     suspend fun saveProject(title: String, document: EditorDocument): Result<String> {
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/projects"
+        var docPath = "users/${auth?.currentUser?.uid ?: "unauthenticated"}/projects"
         return try {
             val uid = requireUserId()
             val safeTitle = title.trim().take(80).ifBlank { "Studio Design" }
@@ -177,7 +191,7 @@ class StudioCloudRepository(private val db: FirebaseFirestore) {
     }
 
     suspend fun deleteProject(projectId: String): Result<Unit> {
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/projects/$projectId"
+        var docPath = "users/${auth?.currentUser?.uid ?: "unauthenticated"}/projects/$projectId"
         return try {
             val uid = requireUserId()
             require(projectId.isNotBlank()) { "Project ID must not be blank" }
@@ -194,7 +208,7 @@ class StudioCloudRepository(private val db: FirebaseFirestore) {
     }
 
     suspend fun updateSocialLinks(instagramUrl: String, youtubeUrl: String): Result<Unit> {
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}"
+        var docPath = "users/${auth?.currentUser?.uid ?: "unauthenticated"}"
         return try {
             val uid = requireUserId()
             val safeIg = instagramUrl.trim().take(300).ifBlank { CreatorSocialConstants.DEFAULT_INSTAGRAM_URL }

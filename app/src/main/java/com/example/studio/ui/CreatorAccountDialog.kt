@@ -78,12 +78,14 @@ import com.example.ui.theme.StudioViolet
 fun CreatorAccountDialog(
     displayName: String,
     email: String?,
+    isCloudConnected: Boolean,
     profileState: CloudUiState<UserProfile?>,
     projectsState: CloudUiState<List<CloudStudioProject>>,
     feedback: CloudActionFeedback,
     defaultProjectTitle: String,
     onDismiss: () -> Unit,
     onSignOut: () -> Unit,
+    onSignInClick: (() -> Unit)? = null,
     onSaveDesignToCloud: (String) -> Unit,
     onLoadProject: (CloudStudioProject) -> Unit,
     onDeleteProject: (String) -> Unit,
@@ -146,7 +148,7 @@ fun CreatorAccountDialog(
                     }
                 }
 
-                // Signed-In Google User Card
+                // Signed-In Google User or Offline Mode Card
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = StudioSurfaceElevated,
@@ -186,12 +188,14 @@ fun CreatorAccountDialog(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                Icon(
-                                    imageVector = Icons.Rounded.VerifiedUser,
-                                    contentDescription = "Google Signed In",
-                                    tint = StudioEmerald,
-                                    modifier = Modifier.size(15.dp)
-                                )
+                                if (isCloudConnected) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.VerifiedUser,
+                                        contentDescription = "Google Signed In",
+                                        tint = StudioEmerald,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
                             }
                             if (!email.isNullOrBlank()) {
                                 Text(
@@ -201,27 +205,47 @@ fun CreatorAccountDialog(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
+                            } else if (!isCloudConnected) {
+                                Text(
+                                    text = "Offline Studio Mode",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = StudioCyan
+                                )
                             }
                         }
-                        OutlinedButton(
-                            onClick = onSignOut,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier
-                                .height(40.dp)
-                                .testTag("sign_out_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.Logout,
-                                contentDescription = null,
-                                tint = StudioCoral,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = stringResource(R.string.sign_out),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = StudioCoral
-                            )
+                        if (isCloudConnected) {
+                            OutlinedButton(
+                                onClick = onSignOut,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .height(40.dp)
+                                    .testTag("sign_out_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.Logout,
+                                    contentDescription = null,
+                                    tint = StudioCoral,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = stringResource(R.string.sign_out),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = StudioCoral
+                                )
+                            }
+                        } else if (onSignInClick != null) {
+                            Button(
+                                onClick = onSignInClick,
+                                colors = ButtonDefaults.buttonColors(containerColor = StudioViolet),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.height(40.dp)
+                            ) {
+                                Text(
+                                    text = "Sign In",
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
                         }
                     }
                 }
@@ -234,23 +258,25 @@ fun CreatorAccountDialog(
                     onOpenYouTube = { openExternalUrl(context, activeYtUrl) }
                 )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(onClick = { showEditLinks = !showEditLinks }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Edit,
-                            contentDescription = null,
-                            tint = StudioCyan,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = if (showEditLinks) "Hide Channel Editor" else "Edit Channel URLs",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = StudioCyan
-                        )
+                if (isCloudConnected) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = { showEditLinks = !showEditLinks }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Edit,
+                                contentDescription = null,
+                                tint = StudioCyan,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = if (showEditLinks) "Hide Channel Editor" else "Edit Channel URLs",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = StudioCyan
+                            )
+                        }
                     }
                 }
 
@@ -323,14 +349,39 @@ fun CreatorAccountDialog(
                     }
                 }
 
-                // Cloud Design Sync Section
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = StudioSurfaceElevated,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, StudioBorder, RoundedCornerShape(14.dp))
-                ) {
+                if (!isCloudConnected) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = StudioSurfaceElevated,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, StudioBorder, RoundedCornerShape(14.dp))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.cloud_projects_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = StudioTextPrimary
+                            )
+                            Text(
+                                text = "All image/video canvas tools and PNG/JPG/MP4 gallery exports work offline. Sign in with Google to enable cloud design sync.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = StudioTextSecondary
+                            )
+                        }
+                    }
+                } else {
+                    // Cloud Design Sync Section
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = StudioSurfaceElevated,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, StudioBorder, RoundedCornerShape(14.dp))
+                    ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -491,6 +542,7 @@ fun CreatorAccountDialog(
                             }
                         }
                     }
+                }
                 }
             }
         }
