@@ -69,7 +69,22 @@ jobs:
       - name: Build Debug APK
         env:
           GRADLE_OPTS: "-Xmx3g -Dorg.gradle.daemon=false"
-        run: ./gradlew assembleDebug --no-daemon --no-configuration-cache --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --no-daemon --no-configuration-cache --console=plain --stacktrace 2>&1 | tee build.log || {
+            echo ""
+            echo "================ GRADLE ERROR SUMMARY ================"
+            grep -E "e:|FAILURE:|Execution failed|What went wrong:|error:|Exception|Caused by:" -A 5 build.log | head -n 120 || tail -n 100 build.log
+            echo "======================================================"
+            exit 1
+          }
+
+      - name: Upload Gradle build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-failure-log
+          path: build.log
 
       - name: Prepare APK for artifact and release
         id: apk
