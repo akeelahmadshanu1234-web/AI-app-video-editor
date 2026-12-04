@@ -178,7 +178,7 @@ fun CustomAspectRatioDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    if (isValid && parsedW != null && parsedH != null) {
+                    if (parsedW != null && parsedH != null && parsedW in 320..3840 && parsedH in 320..3840) {
                         onApplyCustom(parsedW, parsedH)
                         onDismiss()
                     }
