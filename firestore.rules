@@ -1,0 +1,143 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.uid is string &&
+             data.uid == userId &&
+             data.uid == request.auth.uid &&
+             data.uid.size() >= 1 &&
+             data.uid.size() <= 128 &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 100 &&
+             (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 200)) &&
+             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.instagramUrl is string &&
+             data.instagramUrl.size() >= 1 &&
+             data.instagramUrl.size() <= 300 &&
+             data.youtubeUrl is string &&
+             data.youtubeUrl.size() >= 1 &&
+             data.youtubeUrl.size() <= 300 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidStudioProject(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 80 &&
+             data.aspectPreset is string &&
+             data.aspectPreset in ['LANDSCAPE_16_9', 'SQUARE_1_1', 'PORTRAIT_9_16', 'CLASSIC_4_3', 'CUSTOM'] &&
+             data.canvasWidthPx is int &&
+             data.canvasWidthPx >= 320 &&
+             data.canvasWidthPx <= 3840 &&
+             data.canvasHeightPx is int &&
+             data.canvasHeightPx >= 320 &&
+             data.canvasHeightPx <= 3840 &&
+             data.background is map &&
+             data.background.size() <= 16 &&
+             data.overlayDimAlpha is number &&
+             data.overlayDimAlpha >= 0.0 &&
+             data.overlayDimAlpha <= 0.8 &&
+             data.layers is list &&
+             data.layers.size() <= 30 &&
+             (data.layers.size() == 0 || data.layers[0] is map) &&
+             data.headlinePreview is string &&
+             data.headlinePreview.size() <= 120 &&
+             data.layerCount is int &&
+             data.layerCount >= 0 &&
+             data.layerCount <= 100 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll(['uid', 'displayName', 'instagramUrl', 'youtubeUrl', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['uid', 'displayName', 'email', 'photoUrl', 'instagramUrl', 'youtubeUrl', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().uid == existing().uid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'instagramUrl', 'youtubeUrl', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /projects/{projectId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(projectId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(projectId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'aspectPreset', 'canvasWidthPx', 'canvasHeightPx',
+                           'background', 'overlayDimAlpha', 'layers', 'headlinePreview', 'layerCount',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'aspectPreset', 'canvasWidthPx', 'canvasHeightPx',
+                           'background', 'overlayDimAlpha', 'layers', 'headlinePreview', 'layerCount',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidStudioProject(incoming(), userId);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(projectId) &&
+                         request.auth.uid == userId &&
+                         isValidStudioProject(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'aspectPreset', 'canvasWidthPx', 'canvasHeightPx',
+                           'background', 'overlayDimAlpha', 'layers', 'headlinePreview', 'layerCount',
+                           'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(projectId) && request.auth.uid == userId;
+      }
+    }
+  }
+}

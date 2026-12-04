@@ -1,0 +1,6 @@
+{
+  "name": "FrameStudio",
+  "description": "Dark-mode creator studio for editing 16:9 video banners, thumbnails, and social posters with layered text, stickers, backgrounds, and high-res PNG/JPG export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

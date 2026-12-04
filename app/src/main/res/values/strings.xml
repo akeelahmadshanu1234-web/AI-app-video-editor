@@ -1,0 +1,52 @@
+<resources>
+    <string name="app_name">FrameStudio</string>
+    <string name="studio_header_title">Video Editor App Image Editor App</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_redo">Redo</string>
+    <string name="action_export_image">Export Image</string>
+    <string name="action_ratio">Canvas Size</string>
+    <string name="action_bring_forward">Forward</string>
+    <string name="action_send_backward">Backward</string>
+    <string name="action_duplicate">Duplicate</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_add_text">Add Headline</string>
+    <string name="action_upload_photo">Upload Photo</string>
+    <string name="action_set_bg_photo">Background Photo</string>
+    <string name="action_add_image_layer">Add Photo Layer</string>
+    <string name="tab_templates">Templates</string>
+    <string name="tab_text">Text</string>
+    <string name="tab_media">Media &amp; BG</string>
+    <string name="tab_stickers">Stickers</string>
+    <string name="tab_layers">Layers</string>
+    <string name="export_dialog_title">Export High-Res Design</string>
+    <string name="export_format_png">PNG (Lossless)</string>
+    <string name="export_format_jpg">JPG (High Quality)</string>
+    <string name="export_save_gallery">Save to Gallery</string>
+    <string name="export_share">Save &amp; Share</string>
+    <string name="custom_size_title">Custom Canvas Dimensions</string>
+    <string name="custom_width_label">Width (px)</string>
+    <string name="custom_height_label">Height (px)</string>
+    <string name="apply">Apply</string>
+    <string name="cancel">Cancel</string>
+    <string name="mode_image_studio">Image Studio</string>
+    <string name="mode_video_studio">Video Studio</string>
+    <string name="mode_gemini_ai">Gemini AI</string>
+    <string name="action_pick_video">Pick Video</string>
+    <string name="action_export_video">Export Video</string>
+    <string name="action_generate_ai_image">Generate AI Image</string>
+    <string name="action_generate_ai_video">Generate AI Video</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="auth_subtitle">Sign in with Google to sync your designs, AI creations, and creator profile.</string>
+    <string name="creator_links_title">Creator Channels</string>
+    <string name="instagram_handle">\@akeel___12_11</string>
+    <string name="youtube_handle">\@hassan00091</string>
+    <string name="instagram_label">Instagram</string>
+    <string name="youtube_label">YouTube</string>
+    <string name="instagram_url" translatable="false">https://www.instagram.com/akeel___12_11?gwpx=aGdxeGVjemZhOTVr</string>
+    <string name="youtube_url" translatable="false">https://youtube.com/@hassan00091?si=4LIbsu7jqamcuNph</string>
+    <string name="creator_account_title">Creator Account &amp; Cloud</string>
+    <string name="cloud_projects_title">Cloud Saved Designs</string>
+    <string name="save_to_cloud">Save Design to Cloud</string>
+    <string name="load_project">Load</string>
+</resources>

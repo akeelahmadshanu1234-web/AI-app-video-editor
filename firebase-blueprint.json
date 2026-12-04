@@ -1,0 +1,145 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated creator profile with Google identity and social channel links.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the signed-in creator."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Creator display name from Google Sign-In or custom studio handle."
+        },
+        "email": {
+          "type": "string",
+          "description": "Creator email address from Google Sign-In."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Profile avatar URL."
+        },
+        "instagramUrl": {
+          "type": "string",
+          "description": "Creator Instagram profile URL."
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "description": "Creator YouTube channel URL."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Profile creation timestamp (written with FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last profile sync timestamp (written with FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "instagramUrl",
+        "youtubeUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudioProject": {
+      "title": "StudioProject",
+      "description": "Saved FrameStudio banner/poster layout preset synced to the authenticated user's cloud workspace.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "User-assigned project name."
+        },
+        "aspectPreset": {
+          "type": "string",
+          "enum": [
+            "LANDSCAPE_16_9",
+            "SQUARE_1_1",
+            "PORTRAIT_9_16",
+            "CLASSIC_4_3",
+            "CUSTOM"
+          ],
+          "description": "Canvas aspect ratio preset."
+        },
+        "canvasWidthPx": {
+          "type": "integer",
+          "description": "Canvas width in pixels (320..3840)."
+        },
+        "canvasHeightPx": {
+          "type": "integer",
+          "description": "Canvas height in pixels (320..3840)."
+        },
+        "background": {
+          "type": "object",
+          "description": "Structured canvas background specification (type, colors, angle, or template key)."
+        },
+        "overlayDimAlpha": {
+          "type": "number",
+          "description": "Background vignette/dim opacity (0.0..0.8)."
+        },
+        "layers": {
+          "type": "array",
+          "description": "Ordered list of structured text and sticker layer maps (max 30)."
+        },
+        "headlinePreview": {
+          "type": "string",
+          "description": "Preview text of the primary headline layer."
+        },
+        "layerCount": {
+          "type": "integer",
+          "description": "Total layer count."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Project creation timestamp (written with FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Project update timestamp (written with FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "aspectPreset",
+        "canvasWidthPx",
+        "canvasHeightPx",
+        "background",
+        "overlayDimAlpha",
+        "layers",
+        "headlinePreview",
+        "layerCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private creator profile and linked social channels owned strictly by userId."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": {
+        "$ref": "#/entities/StudioProject"
+      },
+      "description": "Cloud-saved studio canvas designs scoped to the owning creator."
+    }
+  }
+}
